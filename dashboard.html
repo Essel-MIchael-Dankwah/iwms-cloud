@@ -124,15 +124,15 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
   <form class="card" id="cfg">
     <h2>Tank dimensions and pump thresholds (saved to ESP32 flash)</h2>
     <div class="fields">
-      <label>Source height (cm)<input id="src_h" type="number" step="any" min="0" required></label>
-      <label>Source capacity (L)<input id="src_cap" type="number" step="any" min="0" required></label>
-      <label>Destination height (cm)<input id="dst_h" type="number" step="any" min="0" required></label>
-      <label>Destination capacity (L)<input id="dst_cap" type="number" step="any" min="0" required></label>
+      <label>Source height (cm)<input id="src_h" type="number" step="any" min="1" required></label>
+      <label>Source capacity (L)<input id="src_cap" type="number" step="any" min="1" required></label>
+      <label>Destination height (cm)<input id="dst_h" type="number" step="any" min="1" required></label>
+      <label>Destination capacity (L)<input id="dst_cap" type="number" step="any" min="1" required></label>
       <label>Source dry-run floor (%)<input id="src_min" type="number" step="any" min="0" max="100" required></label>
       <label>Destination auto-start (%)<input id="dst_start" type="number" step="any" min="0" max="100" required></label>
       <label>Destination auto-stop (%)<input id="dst_stop" type="number" step="any" min="0" max="100" required></label>
       <label>Pump flow rate (L/min)<input id="pump_lpm" type="number" step="any" min="0" required></label>
-      <label>Sensor pulses per liter<input id="ppl" type="number" step="any" min="0" required></label>
+      <label>Sensor pulses per liter<input id="ppl" type="number" step="any" min="1" required></label>
     </div>
     <div class="row">
       <button class="btn main">Save settings to ESP32</button>
@@ -145,10 +145,10 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
   <div class="card">
     <h2>Query and download custom reports</h2>
     <div class="fields">
-      <label>Report type<select id="qType"><option value="telemetry">Telemetry</option><option value="events">Pump events</option><option value="faults">Faults</option></select></label>
+      <label>Report type<select id="qType"><option value="telemetry">Telemetry</option><option value="summary">Hourly summary</option><option value="pump_runs">Pump active runs</option><option value="alerts">Faults and alerts</option></select></label>
       <label>From date and time<input id="qStart" type="datetime-local"></label>
       <label>To date and time<input id="qEnd" type="datetime-local"></label>
-      <label>Pump filter<select id="qPump"><option value="all">All</option><option value="on">Pump on</option><option value="off">Pump off</option></select></label>
+      <label>Pump filter<select id="qPump"><option value="ALL">All</option><option value="ON">Pump on</option><option value="OFF">Pump off</option></select></label>
     </div>
     <div class="row">
       <button class="btn main" id="preview">Preview matching rows</button>
@@ -167,12 +167,12 @@ const TOPIC_TEL = "iwmms/tarkwa_01/telemetry";
 const TOPIC_CMD = "iwmms/tarkwa_01/cmd";
 const TOKEN = "iwmms2026";
 const API_BASE = location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8000";
-// CHECK THESE: they must match the command names in your ESP32 code
+// Command names must match sketch.ino
 const EXTRA = {
-  drop: {cmd:"SET_DST_PCT", pct:15},
-  leak: {cmd:"TEST_LEAK"},
-  twin: {cmd:"TOGGLE_TWIN"},
-  defaults: {cmd:"RESET_DEFAULTS"}
+  drop: {cmd:"INSTANT_DRAIN_DST"},
+  leak: {cmd:"INJECT_LEAK"},
+  twin: {cmd:"TOGGLE_SOURCE"},
+  defaults: {cmd:"FACTORY_RESET"}
 };
 const $ = id => document.getElementById(id);
 let client, lastSeen = 0, edited = false, syncAfter = 0, synced = false, toastTimer;
@@ -281,7 +281,7 @@ else {
   client.on("close", () => status("Reconnecting…"));
   client.on("message", (topic, msg) => { try { show(JSON.parse(msg)); } catch (e){ console.error(e); } });
   setInterval(() => {
-    if (client.connected && lastSeen && Date.now() - lastSeen > 10000) status("No data from ESP32");
+    if (client.connected && lastSeen && Date.now() - lastSeen > 25000) status("No data from ESP32");
   }, 2000);
 }
 </script>
