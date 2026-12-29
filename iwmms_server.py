@@ -16,10 +16,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 # ==========================================
 # 1. CONFIGURATION
 # ==========================================
-MQTT_BROKER = "https://hivemq.com"
+MQTT_BROKER = "broker.hivemq.com"   # host name only, same broker as sketch.ino
 MQTT_PORT   = 1883
 TOPIC_SUB   = "iwmms/tarkwa_01/#"
 DB_FILE     = "iwmms_data.db"
+
+last_fault = {}        # device_id -> last fault code seen
+last_telemetry = None  # shown on /health
 
 # ==========================================
 # 2. SQLITE DATABASE SETUP
@@ -68,21 +71,33 @@ def on_connect(client, userdata, flags, rc):
         print("[MQTT LOGGER] Connected & listening to", TOPIC_SUB)
         client.subscribe(TOPIC_SUB)
 
+def add_alert(cur, when, device, code, severity):
+    cur.execute("""
+        INSERT INTO alerts_logs (timestamp, device_id, fault_code, severity)
+        VALUES (?, ?, ?, ?)
+    """, (when, device, code, severity))
+
 def on_message(client, userdata, msg):
+    global last_telemetry
+    if msg.topic.endswith("/cmd"):
+        return
     try:
         payload = json.loads(msg.payload.decode())
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        device = payload.get("device_id", "iwmms_tarkwa_01")
         conn = get_db()
         cur = conn.cursor()
 
         if msg.topic.endswith("/telemetry"):
+            last_telemetry = now_str
+            fault = payload.get("fault", "OK")
             cur.execute("""
                 INSERT INTO telemetry_logs
                 (timestamp, device_id, src_pct, dst_pct, src_liters, dst_liters, flow_lpm, total_liters, pump_on, mode, fault_code)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 now_str,
-                payload.get("device_id", "iwmms_tarkwa_01"),
+                device,
                 payload.get("src_pct", 0),
                 payload.get("dst_pct", 0),
                 payload.get("src_liters", 0),
@@ -91,18 +106,16 @@ def on_message(client, userdata, msg):
                 payload.get("total_l", 0),
                 1 if payload.get("pump_on") else 0,
                 payload.get("mode", "AUTO"),
-                payload.get("fault", "OK")
+                fault
             ))
+            # The ESP32 reports faults inside telemetry, so log each change here
+            if fault != "OK" and last_fault.get(device) != fault:
+                add_alert(cur, now_str, device, fault, "WARNING")
+            last_fault[device] = fault
         elif msg.topic.endswith("/alerts"):
-            cur.execute("""
-                INSERT INTO alerts_logs (timestamp, device_id, fault_code, severity)
-                VALUES (?, ?, ?, ?)
-            """, (
-                now_str,
-                payload.get("device_id", "iwmms_tarkwa_01"),
-                payload.get("code", "UNKNOWN"),
-                payload.get("severity", "WARNING")
-            ))
+            add_alert(cur, now_str, device,
+                      payload.get("code", "UNKNOWN"),
+                      payload.get("severity", "WARNING"))
 
         conn.commit()
         conn.close()
@@ -110,11 +123,14 @@ def on_message(client, userdata, msg):
         print("[MQTT LOGGER ERROR]", e)
 
 def start_mqtt_worker():
-    client = mqtt.Client()
+    try:
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1)  # paho-mqtt 2.x
+    except AttributeError:
+        client = mqtt.Client()                                  # paho-mqtt 1.x
     client.on_connect = on_connect
     client.on_message = on_message
-    client.connect(MQTT_BROKER, MQTT_PORT, 60)
-    client.loop_forever()
+    client.connect_async(MQTT_BROKER, MQTT_PORT, 60)
+    client.loop_forever(retry_first_connection=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -140,7 +156,8 @@ def serve_dashboard():
 
 @app.get("/health")
 def health_check():
-    return {"status": "online", "timestamp": datetime.now().isoformat()}
+    return {"status": "online", "timestamp": datetime.now().isoformat(),
+            "last_telemetry": last_telemetry}
 
 def build_filtered_dataframe(
     report_type: str,
