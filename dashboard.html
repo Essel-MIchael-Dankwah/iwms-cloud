@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +7,7 @@
 <title>IWMMS — Smart Water Control</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
 <style>
 :root{--bg:#eef3f4;--card:#fff;--ink:#102a33;--muted:#56707a;--line:#d3dfe2;--water:#0b7fa3;--ok:#157a4b;--bad:#b8342b}
 *{box-sizing:border-box}
@@ -54,12 +56,18 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
 @media(max-width:600px){.plant{grid-template-columns:1fr 24px 1fr}.stats{grid-template-columns:1fr 1fr}.read b{font-size:2rem}}
 </style>
 </head>
+
 <body>
 <div class="wrap">
+
 <header>
-  <div><h1>IWMMS Smart Water Dashboard</h1><p>Automated two-tank monitoring and telemetry system</p></div>
+  <div>
+    <h1>IWMMS Smart Water Dashboard</h1>
+    <p>Automated two-tank monitoring and telemetry system</p>
+  </div>
   <div id="conn" role="status">Connecting…</div>
 </header>
+
 <nav>
   <button class="on" data-tab="live">Live monitor</button>
   <button data-tab="test">Fill and drain test</button>
@@ -74,55 +82,80 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
       <div class="tank">
         <div class="water" id="srcWater"></div>
         <div class="mark" id="m_src_min">Dry-run floor</div>
-        <div class="read"><b id="srcPct">--%</b><span id="srcLiters">Waiting for ESP32</span></div>
+        <div class="read">
+          <b id="srcPct">--%</b>
+          <span id="srcLiters">Waiting for ESP32</span>
+        </div>
       </div>
     </div>
+
     <div class="pipe" id="pipe" title="Pump line"></div>
+
     <div>
       <h2>Destination tank</h2>
       <div class="tank">
         <div class="water" id="dstWater"></div>
         <div class="mark" id="m_dst_start">Auto-start</div>
         <div class="mark" id="m_dst_stop">Auto-stop</div>
-        <div class="read"><b id="dstPct">--%</b><span id="dstLiters">Waiting for ESP32</span></div>
+        <div class="read">
+          <b id="dstPct">--%</b>
+          <span id="dstLiters">Waiting for ESP32</span>
+        </div>
       </div>
     </div>
   </div>
+
   <div class="stats">
     <div><span>Pump status</span><b id="pump">--</b></div>
     <div><span>Control mode</span><b id="mode">--</b></div>
     <div><span>Flow rate</span><b><span id="flow" style="display:inline;font:inherit;color:inherit">0</span> L/min</b></div>
     <div><span>System health</span><b id="fault">--</b></div>
   </div>
-  <div class="card"><h2>Pump controls</h2><div class="row">
-    <button class="btn go" data-cmd="PUMP_ON">Start pump</button>
-    <button class="btn stop" data-cmd="PUMP_OFF">Stop pump</button>
-    <button class="btn main" data-cmd="AUTO">Auto mode</button>
-    <button class="btn" data-cmd="RESET_FAULT">Clear fault</button>
-  </div></div>
+
+  <div class="card">
+    <h2>Pump controls</h2>
+    <div class="row">
+      <button class="btn go" data-cmd="PUMP_ON">Start pump</button>
+      <button class="btn stop" data-cmd="PUMP_OFF">Stop pump</button>
+      <button class="btn main" data-cmd="AUTO">Auto mode</button>
+      <button class="btn" data-cmd="RESET_FAULT">Clear fault</button>
+    </div>
+  </div>
 </section>
 
 <section id="test" class="view">
-  <div class="card"><h2>Building water usage (drains destination tank)</h2><div class="row">
-    <button class="btn" data-cmd="SET_DRAIN_LPM" data-lpm="0">Taps closed (0 L/min)</button>
-    <button class="btn main" data-cmd="SET_DRAIN_LPM" data-lpm="45">Normal use (45 L/min)</button>
-    <button class="btn stop" data-cmd="SET_DRAIN_LPM" data-lpm="120">Peak rush (120 L/min)</button>
-  </div></div>
-  <div class="card"><h2>City or borehole supply (fills source tank)</h2><div class="row">
-    <button class="btn" data-cmd="SET_GWCL_LPM" data-lpm="0">Supply off (0 L/min)</button>
-    <button class="btn go" data-cmd="SET_GWCL_LPM" data-lpm="90">Open supply (90 L/min)</button>
-    <button class="btn main" data-cmd="INSTANT_FILL_SRC">Instant fill to 95%</button>
-  </div></div>
-  <div class="card"><h2>Quick test scenarios</h2><div class="row">
-    <button class="btn" data-extra="drop">Drop destination to 15%</button>
-    <button class="btn" data-extra="leak">Test leak alert</button>
-    <button class="btn" data-extra="twin">Switch twin / sliders</button>
-  </div></div>
+  <div class="card">
+    <h2>Building water usage (drains destination tank)</h2>
+    <div class="row">
+      <button class="btn" data-cmd="SET_DRAIN_LPM" data-lpm="0">Taps closed (0 L/min)</button>
+      <button class="btn main" data-cmd="SET_DRAIN_LPM" data-lpm="45">Normal use (45 L/min)</button>
+      <button class="btn stop" data-cmd="SET_DRAIN_LPM" data-lpm="120">Peak rush (120 L/min)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>City or borehole supply (fills source tank)</h2>
+    <div class="row">
+      <button class="btn" data-cmd="SET_GWCL_LPM" data-lpm="0">Supply off (0 L/min)</button>
+      <button class="btn go" data-cmd="SET_GWCL_LPM" data-lpm="90">Open supply (90 L/min)</button>
+      <button class="btn main" data-cmd="INSTANT_FILL_SRC">Instant fill to 95%</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Quick test scenarios</h2>
+    <div class="row">
+      <button class="btn" data-extra="drop">Drop destination to 15%</button>
+      <button class="btn" data-extra="leak">Test leak alert</button>
+      <button class="btn" data-extra="twin">Switch twin / sliders</button>
+    </div>
+  </div>
 </section>
 
 <section id="limits" class="view">
   <form class="card" id="cfg">
     <h2>Tank dimensions and pump thresholds (saved to ESP32 flash)</h2>
+
     <div class="fields">
       <label>Source height (cm)<input id="src_h" type="number" step="any" min="1" required></label>
       <label>Source capacity (L)<input id="src_cap" type="number" step="any" min="1" required></label>
@@ -134,6 +167,7 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
       <label>Pump flow rate (L/min)<input id="pump_lpm" type="number" step="any" min="0" required></label>
       <label>Sensor pulses per liter<input id="ppl" type="number" step="any" min="1" required></label>
     </div>
+
     <div class="row">
       <button class="btn main">Save settings to ESP32</button>
       <button class="btn" type="button" data-extra="defaults">Reset defaults</button>
@@ -144,29 +178,60 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
 <section id="reports" class="view">
   <div class="card">
     <h2>Query and download custom reports</h2>
+
     <div class="fields">
-      <label>Report type<select id="qType"><option value="telemetry">Telemetry</option><option value="summary">Hourly summary</option><option value="pump_runs">Pump active runs</option><option value="alerts">Faults and alerts</option></select></label>
+      <label>Report type
+        <select id="qType">
+          <option value="telemetry">Telemetry</option>
+          <option value="summary">Hourly summary</option>
+          <option value="pump_runs">Pump active runs</option>
+          <option value="alerts">Faults and alerts</option>
+        </select>
+      </label>
+
       <label>From date and time<input id="qStart" type="datetime-local"></label>
       <label>To date and time<input id="qEnd" type="datetime-local"></label>
-      <label>Pump filter<select id="qPump"><option value="ALL">All</option><option value="ON">Pump on</option><option value="OFF">Pump off</option></select></label>
+
+      <label>Pump filter
+        <select id="qPump">
+          <option value="ALL">All</option>
+          <option value="ON">Pump on</option>
+          <option value="OFF">Pump off</option>
+        </select>
+      </label>
     </div>
+
     <div class="row">
       <button class="btn main" id="preview">Preview matching rows</button>
       <button class="btn go" data-export="xlsx">Download Excel (.xlsx)</button>
       <button class="btn" data-export="csv">Download CSV (.csv)</button>
     </div>
   </div>
-  <div class="card"><p id="stats">Select filters above, then preview or download.</p><div class="scroll"><table id="table"></table></div></div>
+
+  <div class="card">
+    <p id="stats">Select filters above, then preview or download.</p>
+    <div class="scroll"><table id="table"></table></div>
+  </div>
 </section>
+
 </div>
+
 <div id="toast" role="status"></div>
 
 <script>
+// ==========================================
+// MQTT CONFIGURATION — MATCHES ESP32
+// ==========================================
 const BROKER = "wss://broker.hivemq.com:8884/mqtt";
-const TOPIC_TEL = "iwmms/tarkwa_01/telemetry";
-const TOPIC_CMD = "iwmms/tarkwa_01/cmd";
-const TOKEN = "iwmms2026";
-const API_BASE = location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8000";
+
+const TOPIC_TEL = "iwmms/essel_7492/telemetry";
+const TOPIC_CMD = "iwmms/essel_7492/cmd";
+const TOKEN     = "iwmms_sec_7492";
+
+const API_BASE = location.protocol.startsWith("http")
+  ? location.origin
+  : "http://127.0.0.1:8000";
+
 // Command names must match sketch.ino
 const EXTRA = {
   drop: {cmd:"INSTANT_DRAIN_DST"},
@@ -174,127 +239,291 @@ const EXTRA = {
   twin: {cmd:"TOGGLE_SOURCE"},
   defaults: {cmd:"FACTORY_RESET"}
 };
+
 const $ = id => document.getElementById(id);
-let client, lastSeen = 0, edited = false, syncAfter = 0, synced = false, toastTimer, last;
 
-function toast(msg){
-  $("toast").textContent = msg; $("toast").style.opacity = 1;
+let client;
+let lastSeen = 0;
+let edited = false;
+let syncAfter = 0;
+let synced = false;
+let toastTimer;
+let last;
+
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").style.opacity = 1;
+
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").style.opacity = 0, 2500);
-}
-function status(text, ok){ $("conn").textContent = text; $("conn").className = ok ? "ok" : ""; }
 
-function send(obj, label){
-  if (!client || !client.connected){ toast("Not sent: no broker connection"); return false; }
-  client.publish(TOPIC_CMD, JSON.stringify({...obj, token:TOKEN}));
+  toastTimer = setTimeout(
+    () => $("toast").style.opacity = 0,
+    2500
+  );
+}
+
+function status(text, ok) {
+  $("conn").textContent = text;
+  $("conn").className = ok ? "ok" : "";
+}
+
+function send(obj, label) {
+  if (!client || !client.connected) {
+    toast("Not sent: no broker connection");
+    return false;
+  }
+
+  client.publish(
+    TOPIC_CMD,
+    JSON.stringify({...obj, token:TOKEN})
+  );
+
   toast("Sent: " + label);
   return true;
 }
 
-function show(d){
+function show(d) {
   lastSeen = Date.now();
   last = d;
+
   status("Live", true);
-  for (const t of ["src","dst"]){
-    $(t+"Pct").textContent = d[t+"_pct"] + "%";
-    $(t+"Liters").textContent = d[t+"_liters"] + " liters";
-    $(t+"Water").style.height = Math.max(0, Math.min(100, d[t+"_pct"])) + "%";
+
+  for (const t of ["src", "dst"]) {
+    $(t + "Pct").textContent = d[t + "_pct"] + "%";
+    $(t + "Liters").textContent = d[t + "_liters"] + " liters";
+
+    $(t + "Water").style.height =
+      Math.max(0, Math.min(100, d[t + "_pct"])) + "%";
   }
+
   $("pump").textContent = d.pump_on ? "Running" : "Stopped";
-  $("pump").style.color = d.pump_on ? "var(--ok)" : "var(--muted)";
+
+  $("pump").style.color = d.pump_on
+    ? "var(--ok)"
+    : "var(--muted)";
+
   $("pipe").classList.toggle("run", !!d.pump_on);
-  $("mode").textContent = d.mode + (d.twin_mode ? " (Twin)" : " (Sliders)");
+
+  $("mode").textContent =
+    d.mode + (d.twin_mode ? " (Twin)" : " (Sliders)");
+
   $("flow").textContent = d.flow_lpm;
   $("fault").textContent = d.fault;
-  $("fault").style.color = d.fault === "OK" ? "var(--ok)" : "var(--bad)";
+
+  $("fault").style.color =
+    d.fault === "OK" ? "var(--ok)" : "var(--bad)";
+
   if (!d.cfg) return;
-  for (const k of ["src_min","dst_start","dst_stop"]){
-    const m = $("m_"+k);
-    if (d.cfg[k] != null){ m.style.display = "block"; m.style.bottom = d.cfg[k] + "%"; }
+
+  for (const k of ["src_min", "dst_start", "dst_stop"]) {
+    const m = $("m_" + k);
+
+    if (d.cfg[k] != null) {
+      m.style.display = "block";
+      m.style.bottom = d.cfg[k] + "%";
+    }
   }
-  if (!synced && !edited && Date.now() > syncAfter){
-    for (const k in d.cfg) if ($(k)) $(k).value = d.cfg[k];
+
+  if (!synced && !edited && Date.now() > syncAfter) {
+    for (const k in d.cfg) {
+      if ($(k)) $(k).value = d.cfg[k];
+    }
+
     synced = true;
   }
 }
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button, .view").forEach(e => e.classList.remove("on"));
-  b.classList.add("on"); $(b.dataset.tab).classList.add("on");
+document.querySelectorAll("nav button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("nav button, .view")
+      .forEach(e => e.classList.remove("on"));
+
+    b.classList.add("on");
+    $(b.dataset.tab).classList.add("on");
+  };
 });
-// Mirrors the ESP32's rules for refusing a manual start
-function blocked(){
+
+// Mirrors the ESP32's rules for refusing a manual start.
+function blocked() {
   if (!last || !last.cfg) return "";
-  if (last.fault === "ESTOP") return "release the emergency stop, then press Clear fault";
-  if (last.fault === "SENSERR") return "a tank sensor is not reading";
-  if (last.src_pct <= last.cfg.src_min) return "source tank is at or below " + last.cfg.src_min + "%";
-  if (last.dst_pct >= last.cfg.dst_stop) return "destination tank is at or above " + last.cfg.dst_stop + "%";
+
+  if (last.fault === "ESTOP") {
+    return "release the emergency stop, then press Clear fault";
+  }
+
+  if (last.fault === "SENSERR") {
+    return "a tank sensor is not reading";
+  }
+
+  if (last.src_pct <= last.cfg.src_min) {
+    return "source tank is at or below " + last.cfg.src_min + "%";
+  }
+
+  if (last.dst_pct >= last.cfg.dst_stop) {
+    return "destination tank is at or above " + last.cfg.dst_stop + "%";
+  }
+
   return "";
 }
-document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => {
-  const o = {cmd:b.dataset.cmd};
-  if (b.dataset.lpm) o.lpm = Number(b.dataset.lpm);
-  if (o.cmd === "PUMP_ON" && blocked()) return toast("Pump will not start: " + blocked());
-  send(o, b.textContent);
+
+document.querySelectorAll("[data-cmd]").forEach(b => {
+  b.onclick = () => {
+    const o = {cmd:b.dataset.cmd};
+
+    if (b.dataset.lpm) {
+      o.lpm = Number(b.dataset.lpm);
+    }
+
+    if (o.cmd === "PUMP_ON" && blocked()) {
+      return toast("Pump will not start: " + blocked());
+    }
+
+    send(o, b.textContent);
+  };
 });
-document.querySelectorAll("[data-extra]").forEach(b => b.onclick = () => {
-  const key = b.dataset.extra;
-  if (send(EXTRA[key], b.textContent) && key === "defaults"){
-    edited = synced = false; syncAfter = Date.now() + 3000;
-  }
+
+document.querySelectorAll("[data-extra]").forEach(b => {
+  b.onclick = () => {
+    const key = b.dataset.extra;
+
+    if (send(EXTRA[key], b.textContent) && key === "defaults") {
+      edited = synced = false;
+      syncAfter = Date.now() + 3000;
+    }
+  };
 });
 
 $("cfg").oninput = () => edited = true;
+
 $("cfg").onsubmit = e => {
   e.preventDefault();
+
   const o = {cmd:"UPDATE_CONFIG"};
-  $("cfg").querySelectorAll("input").forEach(i => o[i.id] = Number(i.value));
-  if (o.dst_start >= o.dst_stop) return toast("Auto-start must be lower than auto-stop");
-  if (send(o, "Save settings")){ edited = synced = false; syncAfter = Date.now() + 3000; }
+
+  $("cfg").querySelectorAll("input").forEach(i => {
+    o[i.id] = Number(i.value);
+  });
+
+  if (o.dst_start >= o.dst_stop) {
+    return toast("Auto-start must be lower than auto-stop");
+  }
+
+  if (send(o, "Save settings")) {
+    edited = synced = false;
+    syncAfter = Date.now() + 3000;
+  }
 };
 
-function query(){
-  const p = new URLSearchParams({report_type:$("qType").value, pump_filter:$("qPump").value});
-  if ($("qStart").value) p.set("start_ts", $("qStart").value);
-  if ($("qEnd").value) p.set("end_ts", $("qEnd").value);
+function query() {
+  const p = new URLSearchParams({
+    report_type: $("qType").value,
+    pump_filter: $("qPump").value
+  });
+
+  if ($("qStart").value) {
+    p.set("start_ts", $("qStart").value);
+  }
+
+  if ($("qEnd").value) {
+    p.set("end_ts", $("qEnd").value);
+  }
+
   return p;
 }
+
 $("preview").onclick = async () => {
   $("stats").textContent = "Loading…";
   $("table").replaceChildren();
+
   try {
-    const res = await fetch(`${API_BASE}/api/query?${query()}`);
-    if (!res.ok) throw new Error("server returned " + res.status);
+    const res = await fetch(
+      `${API_BASE}/api/query?${query()}`
+    );
+
+    if (!res.ok) {
+      throw new Error("server returned " + res.status);
+    }
+
     const data = await res.json();
     const rows = data.preview;
-    $("stats").textContent = rows.length ? `Found ${data.total_matching} matching records (showing ${rows.length}).` : "No matching records. Try a wider date range.";
+
+    $("stats").textContent = rows.length
+      ? `Found ${data.total_matching} matching records (showing ${rows.length}).`
+      : "No matching records. Try a wider date range.";
+
     if (!rows.length) return;
+
     const cols = Object.keys(rows[0]);
+
     const addRow = (values, tag) => {
       const tr = $("table").insertRow();
-      values.forEach(v => tr.appendChild(document.createElement(tag)).textContent = v);
+
+      values.forEach(v => {
+        tr.appendChild(document.createElement(tag)).textContent = v;
+      });
     };
+
     addRow(cols, "th");
-    rows.forEach(r => addRow(cols.map(c => r[c]), "td"));
-  } catch (err){
-    $("stats").textContent = `Could not load the preview (${err.message}). Check that the backend is running at ${API_BASE}.`;
+
+    rows.forEach(r => {
+      addRow(cols.map(c => r[c]), "td");
+    });
+
+  } catch (err) {
+    $("stats").textContent =
+      `Could not load the preview (${err.message}). Check that the backend is running at ${API_BASE}.`;
   }
 };
-document.querySelectorAll("[data-export]").forEach(b => b.onclick = () => {
-  toast("Downloading report…");
-  location.href = `${API_BASE}/api/export?format=${b.dataset.export}&${query()}`;
+
+document.querySelectorAll("[data-export]").forEach(b => {
+  b.onclick = () => {
+    toast("Downloading report…");
+
+    location.href =
+      `${API_BASE}/api/export?format=${b.dataset.export}&${query()}`;
+  };
 });
 
-if (typeof mqtt === "undefined") status("MQTT library blocked");
-else {
-  client = mqtt.connect(BROKER, {clientId:"iwmms_ui_" + Math.random().toString(16).slice(2,8), clean:true, reconnectPeriod:3000});
-  client.on("connect", () => { client.subscribe(TOPIC_TEL); status("Broker connected, waiting for ESP32"); });
-  client.on("close", () => status("Reconnecting…"));
-  client.on("message", (topic, msg) => { try { show(JSON.parse(msg)); } catch (e){ console.error(e); } });
+// ==========================================
+// MQTT CONNECTION
+// ==========================================
+if (typeof mqtt === "undefined") {
+  status("MQTT library blocked");
+} else {
+  client = mqtt.connect(BROKER, {
+    clientId: "iwmms_ui_" + Math.random().toString(16).slice(2, 8),
+    clean: true,
+    reconnectPeriod: 3000
+  });
+
+  client.on("connect", () => {
+    client.subscribe(TOPIC_TEL);
+    status("Broker connected, waiting for ESP32");
+  });
+
+  client.on("close", () => {
+    status("Reconnecting…");
+  });
+
+  client.on("message", (topic, msg) => {
+    try {
+      show(JSON.parse(msg));
+    } catch (e) {
+      console.error(e);
+    }
+  });
+
   setInterval(() => {
-    if (client.connected && lastSeen && Date.now() - lastSeen > 25000) status("No data from ESP32");
+    if (
+      client.connected &&
+      lastSeen &&
+      Date.now() - lastSeen > 25000
+    ) {
+      status("No data from ESP32");
+    }
   }, 2000);
 }
 </script>
+
 </body>
 </html>
