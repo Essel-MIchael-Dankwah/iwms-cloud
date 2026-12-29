@@ -226,6 +226,9 @@ const BROKER = "wss://broker.hivemq.com:8884/mqtt";
 
 const TOPIC_TEL = "iwmms/essel_7492/telemetry";
 const TOPIC_CMD = "iwmms/essel_7492/cmd";
+// Prototype credential only. Browser-side credentials are visible to users.
+// For production, use a private MQTT broker with per-device ACLs and a backend
+// command relay; do not rely on a public broker plus a client-side token.
 const TOKEN     = "iwmms_sec_7492";
 
 const API_BASE = location.protocol.startsWith("http")
@@ -309,6 +312,7 @@ function show(d) {
 
   $("flow").textContent = d.flow_lpm;
   $("fault").textContent = d.fault;
+  $("fault").title = d.fault_source || "No active fault source";
 
   $("fault").style.color =
     d.fault === "OK" ? "var(--ok)" : "var(--bad)";
