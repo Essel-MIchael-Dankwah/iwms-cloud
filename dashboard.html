@@ -3,290 +3,904 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IWMMS — Field-Configurable Control Center</title>
-  <script src="https://unpkg.com"></script>
+  <title>IWMMS Control Center</title>
+
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #38bdf8; --green: #22c55e; --red: #ef4444; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
-    .badge { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
-    .online { background: rgba(34, 197, 94, 0.2); color: var(--green); border: 1px solid var(--green); }
-    .offline { background: rgba(239, 68, 68, 0.2); color: var(--red); border: 1px solid var(--red); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-    .card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid #334155; }
-    h2 { margin-top: 0; font-size: 1.05rem; color: var(--accent); border-bottom: 1px solid #334155; padding-bottom: 8px; }
-    .tank-container { display: flex; align-items: flex-end; gap: 20px; height: 170px; margin: 15px 0; }
-    .tank { flex: 1; height: 100%; background: #0f172a; border: 2px solid #475569; border-radius: 8px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-    .water { background: linear-gradient(180deg, #38bdf8, #0284c7); width: 100%; transition: height 0.5s ease; }
-    .tank-label { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-weight: bold; text-shadow: 0 1px 3px #000; z-index: 2; font-size: 0.9rem; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    button { background: #334155; color: white; border: none; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; flex: 1; }
-    button:hover { background: #475569; }
-    button.primary { background: #0284c7; }
-    button.danger { background: #dc2626; }
-    button.success { background: #16a34a; }
-    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field { display: flex; flex-direction: column; font-size: 0.8rem; color: #cbd5e1; }
-    input[type="number"], input[type="datetime-local"], select { background: #0f172a; border: 1px solid #475569; color: white; padding: 6px 8px; border-radius: 4px; margin-top: 4px; font-weight: bold; }
-    .stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .online {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+
+    .offline {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #334155;
+      min-width: 0;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.05rem;
+      color: var(--accent);
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+    }
+
+    .tank-container {
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+      height: 170px;
+      margin: 15px 0;
+    }
+
+    .tank {
+      flex: 1;
+      height: 100%;
+      background: #0f172a;
+      border: 2px solid #475569;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .water {
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      width: 100%;
+      transition: height 0.5s ease;
+    }
+
+    .tank-label {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-weight: bold;
+      text-shadow: 0 1px 3px #000;
+      z-index: 2;
+      font-size: 0.9rem;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button {
+      background: #334155;
+      color: white;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      flex: 1;
+    }
+
+    button:hover {
+      background: #475569;
+    }
+
+    button.primary {
+      background: #0284c7;
+    }
+
+    button.danger {
+      background: #dc2626;
+    }
+
+    button.success {
+      background: #16a34a;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    input[type="number"],
+    input[type="datetime-local"],
+    select {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: white;
+      padding: 6px 8px;
+      border-radius: 4px;
+      margin-top: 4px;
+      font-weight: bold;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 0.9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    table th,
+    table td {
+      border-bottom: 1px solid #475569;
+      padding: 6px 8px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
+
 <body>
 
   <div class="header">
     <div>
-      <h1 style="margin:0; font-size:1.4rem;">IWMMS Field-Configurable Control Center</h1>
-      <small style="color:#94a3b8;">ESP32 NVS Flash Persistence + Dynamic Hydraulic Twin + Report Query Engine</small>
+      <h1 style="margin:0; font-size:1.4rem;">
+        IWMMS Field-Configurable Control Center
+      </h1>
+
+      <small style="color:#94a3b8;">
+        ESP32 NVS Flash Persistence + Dynamic Hydraulic Twin + Report Query Engine
+      </small>
     </div>
-    <span id="connStatus" class="badge offline">Connecting...</span>
+
+    <span id="connStatus" class="badge offline">
+      Loading MQTT...
+    </span>
   </div>
 
   <div class="grid">
+
+    <!-- 1. LIVE WATER INFRASTRUCTURE -->
+
     <div class="card">
       <h2>1. Live Water Infrastructure</h2>
+
       <div class="tank-container">
+
         <div class="tank">
-          <div class="tank-label">SOURCE TANK<br><span id="srcPct">--%</span><br><small id="srcLiters">-- L</small></div>
-          <div id="srcWater" class="water" style="height: 0%;"></div>
+          <div class="tank-label">
+            SOURCE TANK<br>
+            <span id="srcPct">--%</span><br>
+            <small id="srcLiters">-- L</small>
+          </div>
+
+          <div id="srcWater" class="water" style="height:0%;"></div>
         </div>
+
         <div class="tank">
-          <div class="tank-label">DEST TANK<br><span id="dstPct">--%</span><br><small id="dstLiters">-- L</small></div>
-          <div id="dstWater" class="water" style="height: 0%;"></div>
+          <div class="tank-label">
+            DEST TANK<br>
+            <span id="dstPct">--%</span><br>
+            <small id="dstLiters">-- L</small>
+          </div>
+
+          <div id="dstWater" class="water" style="height:0%;"></div>
         </div>
+
       </div>
-      <div class="stat-row"><span>Pump State:</span><strong id="pumpState">--</strong></div>
-      <div class="stat-row"><span>Mode / Input:</span><strong id="ctrlMode">--</strong></div>
-      <div class="stat-row"><span>Flow / Total:</span><strong><span id="flowRate">0</span> L/m (<span id="totalVol">0</span> L)</strong></div>
-      <div class="stat-row"><span>System Health:</span><strong id="faultStatus">--</strong></div>
+
+      <div class="stat-row">
+        <span>Pump State:</span>
+        <strong id="pumpState">--</strong>
+      </div>
+
+      <div class="stat-row">
+        <span>Mode / Input:</span>
+        <strong id="ctrlMode">--</strong>
+      </div>
+
+      <div class="stat-row">
+        <span>Flow / Total:</span>
+        <strong>
+          <span id="flowRate">0</span> L/m
+          (<span id="totalVol">0</span> L)
+        </strong>
+      </div>
+
+      <div class="stat-row">
+        <span>System Health:</span>
+        <strong id="faultStatus">--</strong>
+      </div>
 
       <div class="btn-group" style="margin-top:14px;">
-        <button class="success" onclick="sendCmd({cmd:'PUMP_ON'})">Pump ON</button>
-        <button class="danger" onclick="sendCmd({cmd:'PUMP_OFF'})">Pump OFF</button>
-        <button class="primary" onclick="sendCmd({cmd:'AUTO'})">Auto</button>
-        <button onclick="sendCmd({cmd:'RESET_FAULT'})">Clear Fault</button>
+        <button class="success"
+          onclick="sendCmd({cmd:'PUMP_ON'})">
+          Pump ON
+        </button>
+
+        <button class="danger"
+          onclick="sendCmd({cmd:'PUMP_OFF'})">
+          Pump OFF
+        </button>
+
+        <button class="primary"
+          onclick="sendCmd({cmd:'AUTO'})">
+          Auto
+        </button>
+
+        <button onclick="sendCmd({cmd:'RESET_FAULT'})">
+          Clear Fault
+        </button>
       </div>
     </div>
+
+    <!-- 2. HYDRAULIC SIMULATOR -->
 
     <div class="card">
       <h2>2. Live Hydraulic Simulator (Liters/Min)</h2>
-      <p style="font-size:0.82rem; color:#94a3b8; margin-top:0;">Control water demand and city supply in real liters per minute:</p>
-      
-      <strong>Building Tap Consumption (Drains Dest Tank):</strong>
+
+      <strong>
+        Building Tap Consumption (Drains Dest Tank):
+      </strong>
+
       <div class="btn-group">
-        <button onclick="sendCmd({cmd:'SET_DRAIN_LPM', lpm:0})">Closed (0 L/m)</button>
-        <button class="primary" onclick="sendCmd({cmd:'SET_DRAIN_LPM', lpm:45})">Normal (45 L/m)</button>
-        <button class="danger" onclick="sendCmd({cmd:'SET_DRAIN_LPM', lpm:120})">Peak (120 L/m)</button>
+        <button onclick="sendCmd({cmd:'SET_DRAIN_LPM',lpm:0})">
+          Closed (0 L/m)
+        </button>
+
+        <button class="primary"
+          onclick="sendCmd({cmd:'SET_DRAIN_LPM',lpm:45})">
+          Normal (45 L/m)
+        </button>
+
+        <button class="danger"
+          onclick="sendCmd({cmd:'SET_DRAIN_LPM',lpm:120})">
+          Peak (120 L/m)
+        </button>
       </div>
 
       <br>
-      <strong>GWCL / Borehole Inflow (Fills Source Tank):</strong>
+
+      <strong>
+        GWCL / Borehole Inflow (Fills Source Tank):
+      </strong>
+
       <div class="btn-group">
-        <button onclick="sendCmd({cmd:'SET_GWCL_LPM', lpm:0})">Off (0 L/m)</button>
-        <button class="success" onclick="sendCmd({cmd:'SET_GWCL_LPM', lpm:90})">Supply ON (90 L/m)</button>
-        <button onclick="sendCmd({cmd:'INSTANT_FILL_SRC'})">Fill 95%</button>
+        <button onclick="sendCmd({cmd:'SET_GWCL_LPM',lpm:0})">
+          Off (0 L/m)
+        </button>
+
+        <button class="success"
+          onclick="sendCmd({cmd:'SET_GWCL_LPM',lpm:90})">
+          Supply ON (90 L/m)
+        </button>
+
+        <button onclick="sendCmd({cmd:'INSTANT_FILL_SRC'})">
+          Fill 95%
+        </button>
       </div>
 
       <br>
+
       <strong>Quick Test Triggers:</strong>
+
       <div class="btn-group">
-        <button onclick="sendCmd({cmd:'INSTANT_DRAIN_DST'})">Drop Dest 15%</button>
-        <button class="danger" onclick="sendCmd({cmd:'INJECT_LEAK'})">Simulate Leak</button>
-        <button onclick="sendCmd({cmd:'TOGGLE_SOURCE'})">Twin / Sliders</button>
+        <button onclick="sendCmd({cmd:'INSTANT_DRAIN_DST'})">
+          Drop Dest 15%
+        </button>
+
+        <button class="danger"
+          onclick="sendCmd({cmd:'INJECT_LEAK'})">
+          Simulate Leak
+        </button>
+
+        <button onclick="sendCmd({cmd:'TOGGLE_SOURCE'})">
+          Twin / Sliders
+        </button>
       </div>
     </div>
+
+    <!-- 3. SITE CALIBRATION -->
 
     <div class="card">
-      <h2>3. Site Calibration & Limits (Saves to Flash)</h2>
+      <h2>3. Site Calibration &amp; Limits (Saves to Flash)</h2>
+
       <div class="input-grid">
-        <div class="field"><label>Src Height (cm)</label><input type="number" id="src_h" value="100"></div>
-        <div class="field"><label>Src Capacity (L)</label><input type="number" id="src_cap" value="2000"></div>
-        <div class="field"><label>Dst Height (cm)</label><input type="number" id="dst_h" value="100"></div>
-        <div class="field"><label>Dst Capacity (L)</label><input type="number" id="dst_cap" value="1000"></div>
-        <div class="field"><label>Src Dry-Run Min (%)</label><input type="number" id="src_min" value="15"></div>
-        <div class="field"><label>Dst Start Pump (%)</label><input type="number" id="dst_start" value="25"></div>
-        <div class="field"><label>Dst Stop Pump (%)</label><input type="number" id="dst_stop" value="90"></div>
-        <div class="field"><label>Pump Rate (L/min)</label><input type="number" id="pump_lpm" value="35"></div>
-        <div class="field"><label>Flow Pulses / Liter</label><input type="number" id="ppl" value="450"></div>
+
+        <div class="field">
+          <label for="src_h">Src Height (cm)</label>
+          <input type="number" id="src_h" value="100">
+        </div>
+
+        <div class="field">
+          <label for="src_cap">Src Capacity (L)</label>
+          <input type="number" id="src_cap" value="2000">
+        </div>
+
+        <div class="field">
+          <label for="dst_h">Dst Height (cm)</label>
+          <input type="number" id="dst_h" value="100">
+        </div>
+
+        <div class="field">
+          <label for="dst_cap">Dst Capacity (L)</label>
+          <input type="number" id="dst_cap" value="1000">
+        </div>
+
+        <div class="field">
+          <label for="src_min">Src Dry-Run Min (%)</label>
+          <input type="number" id="src_min" value="15">
+        </div>
+
+        <div class="field">
+          <label for="dst_start">Dst Start Pump (%)</label>
+          <input type="number" id="dst_start" value="25">
+        </div>
+
+        <div class="field">
+          <label for="dst_stop">Dst Stop Pump (%)</label>
+          <input type="number" id="dst_stop" value="90">
+        </div>
+
+        <div class="field">
+          <label for="pump_lpm">Pump Rate (L/min)</label>
+          <input type="number" id="pump_lpm" value="35">
+        </div>
+
+        <div class="field">
+          <label for="ppl">Flow Pulses / Liter</label>
+          <input type="number" id="ppl" value="450">
+        </div>
+
       </div>
+
       <div class="btn-group" style="margin-top:12px;">
-        <button class="primary" onclick="saveAllConfig()">Save Config to ESP32 Flash</button>
-        <button class="danger" style="flex:0.4;" onclick="sendCmd({cmd:'FACTORY_RESET'})">Reset</button>
+        <button class="primary" onclick="saveAllConfig()">
+          Save Config to ESP32 Flash
+        </button>
+
+        <button class="danger"
+          style="flex:0.4;"
+          onclick="sendCmd({cmd:'FACTORY_RESET'})">
+          Reset
+        </button>
       </div>
     </div>
 
-    <div class="card" style="grid-column: 1 / -1;">
-      <h2>4. Custom Report Query & Selective Download</h2>
-      <div class="input-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+    <!-- 4. REPORT ENGINE -->
+
+    <div class="card" style="grid-column:1 / -1;">
+
+      <h2>4. Custom Report Query &amp; Selective Download</h2>
+
+      <div class="input-grid"
+        style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+
         <div class="field">
-          <label>Report Slice</label>
+          <label for="qType">Report Slice</label>
+
           <select id="qType">
             <option value="telemetry">Raw Telemetry Logs</option>
             <option value="summary">Hourly Consumption Summary</option>
             <option value="pump_runs">Pump Active Runs Only</option>
-            <option value="alerts">System Alerts & Faults</option>
+            <option value="alerts">System Alerts &amp; Faults</option>
           </select>
         </div>
+
         <div class="field">
-          <label>From Date/Time</label>
+          <label for="qStart">From Date/Time</label>
           <input type="datetime-local" id="qStart">
         </div>
+
         <div class="field">
-          <label>To Date/Time</label>
+          <label for="qEnd">To Date/Time</label>
           <input type="datetime-local" id="qEnd">
         </div>
+
         <div class="field">
-          <label>Pump State Filter</label>
+          <label for="qPump">Pump State Filter</label>
+
           <select id="qPump">
             <option value="ALL">All States</option>
             <option value="ON">Pump ON Only</option>
             <option value="OFF">Pump OFF Only</option>
           </select>
         </div>
+
         <div class="field" style="justify-content:center;">
-          <label style="margin-top:18px; cursor:pointer;">
-            <input type="checkbox" id="qFaultOnly"> Faults / Leaks Only
+          <label style="margin-top:18px;cursor:pointer;">
+            <input type="checkbox" id="qFaultOnly">
+            Faults / Leaks Only
           </label>
         </div>
+
       </div>
 
       <div class="btn-group" style="margin-top:14px;">
-        <button class="primary" onclick="previewReport()">Query & Preview Rows</button>
-        <button class="success" onclick="downloadReport('xlsx')">Download Filtered Excel (.xlsx)</button>
-        <button onclick="downloadReport('csv')">Download Filtered CSV (.csv)</button>
+
+        <button class="primary" onclick="previewReport()">
+          Query &amp; Preview Rows
+        </button>
+
+        <button class="success"
+          onclick="downloadReport('xlsx')">
+          Download Filtered Excel (.xlsx)
+        </button>
+
+        <button onclick="downloadReport('csv')">
+          Download Filtered CSV (.csv)
+        </button>
+
       </div>
 
-      <p id="queryStats" style="font-size:0.85rem; color:#94a3b8; margin:12px 0 6px;">Click "Query & Preview Rows" to inspect matching records.</p>
-      <div style="overflow-x:auto; max-height:220px;">
-        <table id="previewTable" style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:left;"></table>
+      <p id="queryStats"
+        style="font-size:0.85rem;color:#94a3b8;margin:12px 0 6px;">
+        Click "Query &amp; Preview Rows" to inspect matching records.
+      </p>
+
+      <div style="overflow-x:auto;max-height:220px;">
+        <table id="previewTable"></table>
       </div>
+
     </div>
+
   </div>
 
+  <!-- JAVASCRIPT -->
+
   <script>
+    "use strict";
+
     const TOPIC_TEL = "iwmms/tarkwa_01/telemetry";
     const TOPIC_CMD = "iwmms/tarkwa_01/cmd";
-    const TOKEN     = "iwmms2026";
-    const API_BASE  = window.location.protocol.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000";
+    const TOKEN = "iwmms2026";
+
+    const API_BASE = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
     let configSynced = false;
+    let client = null;
 
-    const client = mqtt.connect("wss://https://hivemq.com");
+    const badge = document.getElementById("connStatus");
 
-    client.on("connect", () => {
+    // SEND COMMANDS TO ESP32
 
-const badge = document.getElementById("connStatus");
-badge.textContent = "Connected to Broker";
-badge.className = "badge online";
-client.subscribe(TOPIC_TEL);
-});
+    function sendCmd(obj) {
+      if (!client || !client.connected) {
+        badge.textContent = "MQTT not connected";
+        badge.className = "badge offline";
 
-client.on("offline", () => {
-const badge = document.getElementById("connStatus");
-badge.textContent = "Disconnected";
-badge.className = "badge offline";
-});
+        console.error(
+          "MQTT client is not connected. Command not sent:",
+          obj
+        );
 
-client.on("message", (topic, message) => {
-try {
-const d = JSON.parse(message.toString());
-document.getElementById("srcPct").textContent = d.src_pct + "%";
-document.getElementById("dstPct").textContent = d.dst_pct + "%";
-document.getElementById("srcLiters").textContent = d.src_liters + " L";
-document.getElementById("dstLiters").textContent = d.dst_liters + " L";
-document.getElementById("srcWater").style.height = Math.max(0, Math.min(100, d.src_pct)) + "%";
-document.getElementById("dstWater").style.height = Math.max(0, Math.min(100, d.dst_pct)) + "%";
+        return;
+      }
 
-const pEl = document.getElementById("pumpState");
-pEl.textContent = d.pump_on ? "RUNNING (ON)" : "STOPPED (OFF)";
-pEl.style.color = d.pump_on ? "#22c55e" : "#94a3b8";
+      const command = {
+        ...obj,
+        token: TOKEN
+      };
 
-document.getElementById("ctrlMode").textContent = d.mode + (d.twin_mode ? " (Twin)" : " (Sliders)");
-document.getElementById("flowRate").textContent = d.flow_lpm;
-document.getElementById("totalVol").textContent = d.total_l;
+      client.publish(
+        TOPIC_CMD,
+        JSON.stringify(command),
+        { qos: 0 },
+        (error) => {
+          if (error) {
+            console.error("MQTT publish failed:", error);
+          }
+        }
+      );
+    }
 
-const fEl = document.getElementById("faultStatus");
-fEl.textContent = d.fault;
-fEl.style.color = d.fault === "OK" ? "#22c55e" : "#ef4444";
+    // SAVE SITE CONFIGURATION
 
-if (!configSynced && d.cfg) {
-configSynced = true;
-for (const key in d.cfg) {
-const el = document.getElementById(key);
-if (el) el.value = d.cfg[key];
-}
-}
-} catch (e) { console.error(e); }
-});
+    function saveAllConfig() {
+      const config = {
+        cmd: "UPDATE_CONFIG",
+        src_h: parseFloat(document.getElementById("src_h").value),
+        src_cap: parseFloat(document.getElementById("src_cap").value),
+        dst_h: parseFloat(document.getElementById("dst_h").value),
+        dst_cap: parseFloat(document.getElementById("dst_cap").value),
+        src_min: parseFloat(document.getElementById("src_min").value),
+        dst_start: parseFloat(document.getElementById("dst_start").value),
+        dst_stop: parseFloat(document.getElementById("dst_stop").value),
+        pump_lpm: parseFloat(document.getElementById("pump_lpm").value),
+        ppl: parseFloat(document.getElementById("ppl").value)
+      };
 
-function sendCmd(obj) {
-obj.token = TOKEN;
-client.publish(TOPIC_CMD, JSON.stringify(obj));
-}
+      const invalidValue = Object.entries(config).some(
+        ([key, value]) =>
+          key !== "cmd" && !Number.isFinite(value)
+      );
 
-function saveAllConfig() {
-configSynced = false;
-sendCmd({
-cmd: "UPDATE_CONFIG",
-src_h: parseFloat(document.getElementById("src_h").value),
-src_cap: parseFloat(document.getElementById("src_cap").value),
-dst_h: parseFloat(document.getElementById("dst_h").value),
-dst_cap: parseFloat(document.getElementById("dst_cap").value),
-src_min: parseFloat(document.getElementById("src_min").value),
-dst_start: parseFloat(document.getElementById("dst_start").value),
-dst_stop: parseFloat(document.getElementById("dst_stop").value),
-pump_lpm: parseFloat(document.getElementById("pump_lpm").value),
-ppl: parseFloat(document.getElementById("ppl").value)
-});
-}
+      if (invalidValue) {
+        alert("Please enter valid numeric configuration values.");
+        return;
+      }
 
-function buildQueryParams() {
-const params = new URLSearchParams({
-report_type: document.getElementById("qType").value,
-pump_filter: document.getElementById("qPump").value,
-fault_only: document.getElementById("qFaultOnly").checked
-});
-const startVal = document.getElementById("qStart").value;
-const endVal   = document.getElementById("qEnd").value;
-if (startVal) params.append("start_ts", startVal);
-if (endVal)   params.append("end_ts", endVal);
-return params.toString();
-}
+      configSynced = false;
+      sendCmd(config);
+    }
 
-async function previewReport() {
-const statsEl = document.getElementById("queryStats");
-const tableEl = document.getElementById("previewTable");
-statsEl.textContent = "Querying database...";
+    // BUILD REPORT QUERY PARAMETERS
 
-try {
-const res = await fetch(`${API_BASE}/api/query?${buildQueryParams()}`);
-const data = await res.json();
-statsEl.textContent = `Found ${data.total_matching} matching records (showing latest ${data.preview.length}):`;
+    function buildQueryParams() {
+      const params = new URLSearchParams({
+        report_type: document.getElementById("qType").value,
+        pump_filter: document.getElementById("qPump").value,
+        fault_only: String(
+          document.getElementById("qFaultOnly").checked
+        )
+      });
 
-if (data.preview.length === 0) {
-tableEl.innerHTML = "No records match this filter.";
-return;
-}
+      const startVal =
+        document.getElementById("qStart").value;
 
-const cols = Object.keys(data.preview[0]);
-let html = "";
-html += "<thead><tr>";
-cols.forEach(c => html += `<th style="padding:6px 8px;">${c}</th>`);
-html += "</tr></thead><tbody>";
+      const endVal =
+        document.getElementById("qEnd").value;
 
-data.preview.forEach(row => {
-  html += "<tr>";
-  cols.forEach(c => html += `<td style="padding:6px 8px;">${row[c] ?? ""}</td>`);
-  html += "</tr>";
-});
-html += "</tbody>";
-tableEl.innerHTML = html;
-} catch (err) {
-statsEl.textContent = "Error: Backend server is unreachable.";
-}
-}
+      if (startVal) {
+        params.append("start_ts", startVal);
+      }
 
-function downloadReport(fmt) {
-window.location.href = `${API_BASE}/api/export?format=${fmt}&${buildQueryParams()}`;
-}
+      if (endVal) {
+        params.append("end_ts", endVal);
+      }
+
+      return params.toString();
+    }
+
+    // PREVIEW REPORT
+
+    async function previewReport() {
+      const statsEl =
+        document.getElementById("queryStats");
+
+      const tableEl =
+        document.getElementById("previewTable");
+
+      statsEl.textContent = "Querying database...";
+      tableEl.replaceChildren();
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/api/query?${buildQueryParams()}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const rows = Array.isArray(data.preview)
+          ? data.preview
+          : [];
+
+        const total = Number(
+          data.total_matching ?? rows.length
+        );
+
+        statsEl.textContent =
+          `Found ${total} matching records ` +
+          `(showing latest ${rows.length}).`;
+
+        if (rows.length === 0) {
+          tableEl.textContent =
+            "No records match this filter.";
+
+          return;
+        }
+
+        const columns = Object.keys(rows[0]);
+
+        // TABLE HEADER
+
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+
+        columns.forEach((column) => {
+          const th = document.createElement("th");
+
+          th.textContent = column;
+          headerRow.appendChild(th);
+        });
+
+        thead.appendChild(headerRow);
+        tableEl.appendChild(thead);
+
+        // TABLE BODY
+
+        const tbody = document.createElement("tbody");
+
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+
+          columns.forEach((column) => {
+            const td = document.createElement("td");
+
+            td.textContent =
+              row[column] == null
+                ? ""
+                : String(row[column]);
+
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        tableEl.appendChild(tbody);
+
+      } catch (error) {
+        console.error("Report query failed:", error);
+
+        statsEl.textContent =
+          "Error: Backend server is unreachable. " +
+          "Check that the backend is running.";
+      }
+    }
+
+    // DOWNLOAD REPORT
+
+    function downloadReport(format) {
+      if (!["xlsx", "csv"].includes(format)) {
+        console.error("Unsupported report format:", format);
+        return;
+      }
+
+      const query = buildQueryParams();
+
+      window.location.href =
+        `${API_BASE}/api/export?format=${encodeURIComponent(format)}&${query}`;
+    }
+
+    // EXPOSE FUNCTIONS TO HTML BUTTONS
+
+    window.sendCmd = sendCmd;
+    window.saveAllConfig = saveAllConfig;
+    window.previewReport = previewReport;
+    window.downloadReport = downloadReport;
+
+    // MQTT CONNECTION
+
+    if (typeof mqtt === "undefined") {
+      badge.textContent = "MQTT library unavailable";
+      badge.className = "badge offline";
+
+    } else {
+      badge.textContent = "Connecting to HiveMQ...";
+
+      client = mqtt.connect(
+        "wss://broker.hivemq.com:8884/mqtt",
+        {
+          clientId:
+            "iwmms_web_" +
+            Math.random().toString(16).slice(2, 8),
+
+          clean: true,
+          connectTimeout: 8000,
+          reconnectPeriod: 3000
+        }
+      );
+
+      // MQTT CONNECTED
+
+      client.on("connect", () => {
+        badge.textContent = "Connected to Broker";
+        badge.className = "badge online";
+
+        client.subscribe(TOPIC_TEL, (error) => {
+          if (error) {
+            console.error(
+              "MQTT subscription failed:",
+              error
+            );
+          }
+        });
+      });
+
+      // MQTT ERROR
+
+      client.on("error", (error) => {
+        badge.textContent =
+          "MQTT Error: " + error.message;
+
+        badge.className = "badge offline";
+
+        console.error("MQTT error:", error);
+      });
+
+      // MQTT DISCONNECTED
+
+      client.on("offline", () => {
+        badge.textContent = "Disconnected";
+        badge.className = "badge offline";
+      });
+
+      // RECEIVE ESP32 TELEMETRY
+
+      client.on("message", (topic, message) => {
+        if (topic !== TOPIC_TEL) {
+          return;
+        }
+
+        try {
+          const d = JSON.parse(message.toString());
+
+          const srcPct = Number(d.src_pct) || 0;
+          const dstPct = Number(d.dst_pct) || 0;
+
+          // SOURCE TANK
+
+          document.getElementById("srcPct").textContent =
+            `${srcPct}%`;
+
+          document.getElementById("srcLiters").textContent =
+            `${d.src_liters ?? "--"} L`;
+
+          document.getElementById("srcWater").style.height =
+            `${Math.max(0, Math.min(100, srcPct))}%`;
+
+          // DESTINATION TANK
+
+          document.getElementById("dstPct").textContent =
+            `${dstPct}%`;
+
+          document.getElementById("dstLiters").textContent =
+            `${d.dst_liters ?? "--"} L`;
+
+          document.getElementById("dstWater").style.height =
+            `${Math.max(0, Math.min(100, dstPct))}%`;
+
+          // PUMP STATUS
+
+          const pumpEl =
+            document.getElementById("pumpState");
+
+          pumpEl.textContent = d.pump_on
+            ? "RUNNING (ON)"
+            : "STOPPED (OFF)";
+
+          pumpEl.style.color = d.pump_on
+            ? "#22c55e"
+            : "#94a3b8";
+
+          // CONTROL MODE
+
+          document.getElementById("ctrlMode").textContent =
+            `${d.mode ?? "--"}${d.twin_mode ? " (Twin)" : " (Sliders)"}`;
+
+          // FLOW RATE
+
+          document.getElementById("flowRate").textContent =
+            d.flow_lpm ?? 0;
+
+          // TOTAL VOLUME
+
+          document.getElementById("totalVol").textContent =
+            d.total_l ?? 0;
+
+          // SYSTEM FAULT STATUS
+
+          const faultEl =
+            document.getElementById("faultStatus");
+
+          faultEl.textContent = d.fault ?? "UNKNOWN";
+
+          faultEl.style.color =
+            d.fault === "OK"
+              ? "#22c55e"
+              : "#ef4444";
+
+          // SYNCHRONIZE CONFIGURATION FROM ESP32
+
+          if (
+            !configSynced &&
+            d.cfg &&
+            typeof d.cfg === "object"
+          ) {
+            configSynced = true;
+
+            Object.entries(d.cfg).forEach(
+              ([key, value]) => {
+                const element =
+                  document.getElementById(key);
+
+                if (element) {
+                  element.value = value;
+                }
+              }
+            );
+          }
+
+        } catch (error) {
+          console.error(
+            "Telemetry parsing error:",
+            error
+          );
+        }
+      });
+    }
+
   </script>
+
 </body>
 </html>
