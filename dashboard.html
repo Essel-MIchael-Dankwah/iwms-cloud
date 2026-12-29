@@ -175,7 +175,7 @@ const EXTRA = {
   defaults: {cmd:"FACTORY_RESET"}
 };
 const $ = id => document.getElementById(id);
-let client, lastSeen = 0, edited = false, syncAfter = 0, synced = false, toastTimer;
+let client, lastSeen = 0, edited = false, syncAfter = 0, synced = false, toastTimer, last;
 
 function toast(msg){
   $("toast").textContent = msg; $("toast").style.opacity = 1;
@@ -193,6 +193,7 @@ function send(obj, label){
 
 function show(d){
   lastSeen = Date.now();
+  last = d;
   status("Live", true);
   for (const t of ["src","dst"]){
     $(t+"Pct").textContent = d[t+"_pct"] + "%";
@@ -221,9 +222,19 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button, .view").forEach(e => e.classList.remove("on"));
   b.classList.add("on"); $(b.dataset.tab).classList.add("on");
 });
+// Mirrors the ESP32's rules for refusing a manual start
+function blocked(){
+  if (!last || !last.cfg) return "";
+  if (last.fault === "ESTOP") return "release the emergency stop, then press Clear fault";
+  if (last.fault === "SENSERR") return "a tank sensor is not reading";
+  if (last.src_pct <= last.cfg.src_min) return "source tank is at or below " + last.cfg.src_min + "%";
+  if (last.dst_pct >= last.cfg.dst_stop) return "destination tank is at or above " + last.cfg.dst_stop + "%";
+  return "";
+}
 document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => {
   const o = {cmd:b.dataset.cmd};
   if (b.dataset.lpm) o.lpm = Number(b.dataset.lpm);
+  if (o.cmd === "PUMP_ON" && blocked()) return toast("Pump will not start: " + blocked());
   send(o, b.textContent);
 });
 document.querySelectorAll("[data-extra]").forEach(b => b.onclick = () => {
