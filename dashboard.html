@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IWMMS — Field-Configurable Control Center</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com"></script>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #38bdf8; --green: #22c55e; --red: #ef4444; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
@@ -169,7 +169,7 @@
     const API_BASE  = window.location.protocol.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000";
     let configSynced = false;
 
-    const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+    const client = mqtt.connect("wss://https://hivemq.com");
 
     client.on("connect", () => {
 
